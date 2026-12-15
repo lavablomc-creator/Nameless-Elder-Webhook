@@ -1,0 +1,54 @@
+name: Send Discord embed
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Rulebook Test 1"
+        required: true
+        type: string
+      description:
+        description: "Official test No1"
+        required: true
+        type: string
+      color:
+        description: "Hex color"
+        default: "5865F2"
+        type: string
+      image:
+        description: "Image URL (optional)"
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TITLE: ${{ inputs.title }}
+          DESCRIPTION: ${{ inputs.description }}
+          COLOR: ${{ inputs.color }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          COLOR_NUMBER=$((16#${COLOR#\#}))
+          jq -n \
+            --arg title "$TITLE" \
+            --arg desc "$DESCRIPTION" \
+            --arg image "$IMAGE" \
+            --argjson color "$COLOR_NUMBER" \
+            '{embeds: [
+              {
+                title: $title,
+                description: ($desc | gsub("\\\\n"; "\n")),
+                color: $color,
+                timestamp: (now | todate)
+              }
+              + (if $image != "" then {image: {url: $image}} else {} end)
+            ]}' |
+          curl --fail-with-body -sS \
+            -H "Content-Type: application/json" \
+            -d @- "$WEBHOOK_URL"
