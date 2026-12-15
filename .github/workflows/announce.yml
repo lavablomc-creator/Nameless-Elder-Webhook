@@ -1,0 +1,25 @@
+name: Post announcements to Discord
+
+on:
+  push:
+    branches: [main]
+    paths: ["announcements/*.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Send new announcements
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git diff -z --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- 'announcements/*.md' \
+            | xargs -0 -r python3 send.py
