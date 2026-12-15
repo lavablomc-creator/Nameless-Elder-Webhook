@@ -1,0 +1,26 @@
+name: Send Discord message
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Message to send (max 2000 characters)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          jq -n --arg msg "$MESSAGE" \
+            '{content: $msg, allowed_mentions: {parse: []}}' |
+          curl --fail-with-body -sS \
+            -H "Content-Type: application/json" \
+            -d @- "$WEBHOOK_URL"
