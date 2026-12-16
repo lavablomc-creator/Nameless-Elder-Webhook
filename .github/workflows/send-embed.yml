@@ -19,6 +19,10 @@ on:
         description: "Image URL (optional)"
         required: false
         type: string
+      thumbnail:
+        description: "Side image URL (optional)"
+        required: false
+        type: string
 
 permissions: {}
 
@@ -33,12 +37,14 @@ jobs:
           DESCRIPTION: ${{ inputs.description }}
           COLOR: ${{ inputs.color }}
           IMAGE: ${{ inputs.image }}
+          THUMBNAIL: ${{ inputs.thumbnail }}
         run: |
           COLOR_NUMBER=$((16#${COLOR#\#}))
           jq -n \
             --arg title "$TITLE" \
             --arg desc "$DESCRIPTION" \
             --arg image "$IMAGE" \
+            --arg thumb "$THUMBNAIL" \
             --argjson color "$COLOR_NUMBER" \
             '{embeds: [
               {
@@ -48,6 +54,7 @@ jobs:
                 timestamp: (now | todate)
               }
               + (if $image != "" then {image: {url: $image}} else {} end)
+              + (if $thumb != "" then {thumbnail: {url: $thumb}} else {} end)
             ]}' |
           curl --fail-with-body -sS \
             -H "Content-Type: application/json" \
